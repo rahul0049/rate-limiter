@@ -378,3 +378,27 @@ Repository: https://github.com/rahul0049/rate-limiter
 
 This project is licensed under the MIT License.
 See the [LICENSE](LICENSE) file for details.
+
+## Health check
+
+Run `npm start` and request `GET /health` on the configured HTTP port.
+With the default port, use `curl -i http://localhost:3000/health`.
+
+This readiness check runs before rate limiting. It returns HTTP 200 when
+Redis responds to PING with PONG.
+
+```json
+{"status":"healthy","redis":"connected","uptime":125,"timestamp":"2026-12-26T10:00:00.000Z"}
+```
+
+If Redis is unavailable, returns an unexpected reply, or takes longer than
+one second, the endpoint returns HTTP 503.
+
+```json
+{"status":"unhealthy","redis":"disconnected","uptime":126,"timestamp":"2026-12-26T10:00:01.000Z"}
+```
+
+Uptime is in whole seconds since Node started. Concurrent requests share
+an outstanding PING. After a timeout the endpoint stays unhealthy until
+that command settles. A later request then probes again. Responses are
+uncached and omit connection details. Run `npm test` to check the route.
